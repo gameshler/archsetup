@@ -86,7 +86,7 @@ archsetup is not:
 | `verify-install.sh` | Stage-1 read-only audit (target-run). 383 lines, `bash`, `set -uo pipefail` (no `-e`, so every check runs). |
 | `start.sh` | Stage-2 bootstrap: downloads the repo tarball, launches the menu. |
 | `core/main.sh` | Stage-2 menu: recursive filesystem browser + script runner. |
-| `core/tabs/` | 30 task scripts in four category directories, plus the shared library. |
+| `core/tabs/` | 31 task scripts in four category directories, plus the shared library. |
 | `core/tabs/common-script.sh` | Shared library: package manager, AUR helper, Flatpak, init system. |
 | `files/` | Shipped dotfiles: `.bashrc`, `.gitconfig`, `.gitignore`, `starship.toml`. |
 | `README.md` | The manual install guide the automation replaces, plus run commands. |
@@ -279,13 +279,13 @@ live tree under `core/tabs/`:
 Adding a task is therefore: drop an executable `*.sh` into the appropriate
 category directory. No registration step exists.
 
-### 7.2 Category directories (30 task scripts)
+### 7.2 Category directories (31 task scripts)
 
 | Category | Scripts |
 | --- | --- |
 | `apps/browsers/` | brave, brave-origin, chrome, firefox, librewolf, thorium |
 | `apps/communication-apps/` | discord, slack, telegram, zoom |
-| `apps/developer-tools/` | cursor, githubdesktop, neovim, t3code, vscode |
+| `apps/developer-tools/` | blender, cursor, githubdesktop, neovim, t3code, vscode |
 | `apps/dwm/` | bash-setup, dwm-setup, ghostty-setup |
 | `security/` | nftables, ssh, ufw |
 | `system/` | dev-setup, gpu-driver, setup, system-cleanup, system-update, virtualisation |
@@ -321,7 +321,7 @@ Notable task scripts beyond simple installers:
 
 ### 8.1 Interpreter (mixed, by design)
 
-The census: 24 task scripts are `#!/bin/sh -e` (POSIX) and 11 files are
+The census: 25 task scripts are `#!/bin/sh -e` (POSIX) and 11 files are
 `#!/usr/bin/env bash` + `set -euo pipefail`. No script is left on a bare
 `#!/bin/sh`; `apps/dwm/dwm-setup.sh` was the last one.
 
@@ -340,7 +340,7 @@ bash from the menu.
 
 ### 8.2 Sourcing the shared library
 
-All 30 task scripts source the shared library with `. "$COMMON_SCRIPT"` (e.g.
+All 31 task scripts source the shared library with `. "$COMMON_SCRIPT"` (e.g.
 `core/tabs/security/nftables.sh:3`) **except one**: `utils/auto-mount.sh`, which
 is fully self-contained (its own helpers, no pacman dependency). `$COMMON_SCRIPT`
 is exported by `core/main.sh:7`.
