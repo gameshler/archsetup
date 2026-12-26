@@ -36,7 +36,7 @@ cleanup_system() {
 delete_stale_files() {
     [ -d "$1" ] || return 0
 
-    sudo find "$1" -type f -atime +5 -delete ||
+    sudo find "$1" -xdev -type f -atime +5 -delete ||
         printf "%b\n" "Some files in $1 could not be accessed and were skipped."
 }
 
