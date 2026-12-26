@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 
 # menu: Dev Environment
-# desc: Node, Bun, CLI tools and Git dotfiles
+# desc: Node, Bun, CLI tools, Claude Code and CodeRabbit
 
 . "$COMMON_SCRIPT"
 
 export NVM_DIR="$HOME/.nvm"
 export BUN_INSTALL="$HOME/.bun"
+# Claude Code and CodeRabbit install here, and CodeRabbit appends to ~/.bashrc
+# when it is missing from PATH.
+export PATH="$HOME/.local/bin:$PATH"
 
 # nvm is a shell function, never a binary, so `command_exists nvm` is always
 # false and the old guard reinstalled everything on every run. Test the files
@@ -51,6 +54,27 @@ install_pkgs() {
     fi
 }
 
+install_claude_code() {
+    if command_exists claude; then
+        printf "%b\n" "Claude Code is already installed."
+        return
+    fi
+
+    printf "%b\n" "Installing Claude Code..."
+    curl -fsSL https://claude.ai/install.sh | bash
+}
+
+install_coderabbit() {
+    if command_exists coderabbit; then
+        printf "%b\n" "CodeRabbit is already installed."
+        return
+    fi
+
+    printf "%b\n" "Installing CodeRabbit..."
+    # CI=1 skips the sign-in and skills prompts, which would stall this tab.
+    curl -fsSL https://cli.coderabbit.ai/install.sh | CI=1 sh
+}
+
 install_node() {
     if ! command_exists nvm && ! nvm_installed; then
         printf "%b\n" "nvm is unavailable; skipping the Node.js install."
@@ -67,6 +91,8 @@ install_node() {
 main() {
     install_cli_tools
     install_pkgs
+    install_claude_code
+    install_coderabbit
     install_packages --aur postman-bin
     install_node || true
 
@@ -82,7 +108,8 @@ main() {
         fi
     done
 
-    printf "%b\n" "Open a new shell (or run 'exec bash') to pick up nvm and bun."
+    printf "%b\n" "Open a new shell (or run 'exec bash') to pick up the new tools."
+    printf "%b\n" "Sign in with 'claude' and 'coderabbit auth login'."
 }
 
 main
