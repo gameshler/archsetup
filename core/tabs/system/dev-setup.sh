@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # menu: Dev Environment
-# desc: Node via nvm, Bun and Git dotfiles
+# desc: Node, Bun, CLI tools and Git dotfiles
 
 . "$COMMON_SCRIPT"
 
@@ -19,6 +19,12 @@ load_nvm() {
     [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
     # shellcheck source=/dev/null
     [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+}
+
+install_cli_tools() {
+    # git and unzip are here for the bun and CodeRabbit installers, which exit
+    # without them.
+    install_packages git unzip python-pipx ripgrep tldr uv
 }
 
 install_pkgs() {
@@ -59,6 +65,7 @@ install_node() {
 }
 
 main() {
+    install_cli_tools
     install_pkgs
     install_packages --aur postman-bin
     install_node || true
