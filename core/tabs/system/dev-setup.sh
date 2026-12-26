@@ -84,7 +84,7 @@ install_node() {
     load_nvm
 
     printf "%b\n" "Installing Node.js v25 via nvm"
-    nvm install 25
+    nvm install 25 || return 1
     nvm alias default 25
 }
 
@@ -93,7 +93,7 @@ install_node_packages() {
 }
 
 main() {
-    install_cli_tools
+    install_cli_tools || exit 1
     install_pkgs
     install_claude_code
     install_coderabbit
@@ -115,6 +115,7 @@ main() {
     done
 
     printf "%b\n" "Open a new shell (or run 'exec bash') to pick up the new tools."
+    printf "%b\n" "They are only on PATH with the .bashrc from the Bash Environment tab."
     printf "%b\n" "Sign in with 'claude' and 'coderabbit auth login'."
 }
 
