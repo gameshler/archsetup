@@ -107,7 +107,8 @@ main() {
     bun_installed || failed+=("Bun")
     install_claude_code || failed+=("Claude Code")
     install_coderabbit || failed+=("CodeRabbit")
-    install_packages --aur postman-bin || failed+=("Postman")
+    # A subshell, because a failed AUR helper setup exits instead of returning.
+    (install_packages --aur postman-bin) || failed+=("Postman")
     { install_node && install_node_packages; } || failed+=("Node.js packages")
 
     dotfiles=(.gitignore .gitconfig)
