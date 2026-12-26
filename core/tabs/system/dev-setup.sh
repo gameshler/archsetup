@@ -39,7 +39,7 @@ install_pkgs() {
         printf "%b\n" "nvm is already installed."
     else
         printf "%b\n" "Installing nvm..."
-        NVM_VERSION="v0.40.7"
+        NVM_VERSION="v0.42.0"
         curl -o- "https://raw.githubusercontent.com/nvm-sh/nvm/$NVM_VERSION/install.sh" |
             PROFILE=/dev/null bash
     fi
@@ -83,9 +83,9 @@ install_node() {
 
     load_nvm
 
-    printf "%b\n" "Installing Node.js v25 via nvm"
-    nvm install 25 || return 1
-    nvm alias default 25
+    printf "%b\n" "Installing Node.js v26 via nvm"
+    nvm install 26 || return 1
+    nvm alias default 26
 }
 
 install_node_packages() {
