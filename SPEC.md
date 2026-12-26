@@ -430,7 +430,7 @@ sourcing it asserts an Arch/pacman host.
   `~/.config/starship.toml` (backing up an existing `~/.bashrc` to `.bashrc.bak`)
   (`apps/dwm/bash-setup.sh:14`).
 - `system/dev-setup.sh` — copies `files/.gitignore` and `files/.gitconfig` to
-  `$HOME` (`system/dev-setup.sh:105`).
+  `$HOME` when they do not exist yet (`system/dev-setup.sh:105`).
 
 `ghostty-setup.sh` fetches its config from `github.com/gameshler/dwm` over
 `curl` rather than from `files/`.

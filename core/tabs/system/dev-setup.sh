@@ -107,7 +107,9 @@ main() {
     for dotfile in "${dotfiles[@]}"; do
         src="$FILES/$dotfile"
         dest="$HOME/$dotfile"
-        if [ -f "$src" ]; then
+        if [ -e "$dest" ]; then
+            printf "%b\n" "$dest already exists; leaving it untouched."
+        elif [ -f "$src" ]; then
             cp "$src" "$dest"
         else
             echo "Warning: $src not found, skipping."
