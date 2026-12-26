@@ -27,7 +27,12 @@ load_nvm() {
 install_cli_tools() {
     # git and unzip are here for the bun and CodeRabbit installers, which exit
     # without them. Node's prebuilt binaries will not start without libatomic.
-    install_packages git unzip libatomic python-pipx ripgrep tldr uv
+    local packages=(git unzip libatomic python-pipx ripgrep tldr uv)
+    install_packages "${packages[@]}" || return 1
+
+    # pacman keeps calling a package a dependency if another app brought it in,
+    # and System Cleanup would remove it as an orphan once that app is gone.
+    sudo pacman -D --asexplicit "${packages[@]}" >/dev/null
 }
 
 install_pkgs() {
