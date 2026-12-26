@@ -235,10 +235,10 @@ main() {
     enable_reflector
 
     install_packages \
-        libreoffice-fresh vlc flatpak fastfetch p7zip unzip unrar tar rsync \
+        libreoffice-fresh vlc flatpak fastfetch p7zip unrar tar rsync \
         exfat-utils fuse-exfat flac jdk-openjdk gimp \
         base-devel mangohud lib32-mangohud \
-        htop steam python rust git
+        htop steam python rust
 
     printf "%b\n" "Configuring MangoHud"
     mkdir -p "$HOME/.config/MangoHud" && cp /usr/share/doc/mangohud/MangoHud.conf.example "$HOME/.config/MangoHud/MangoHud.conf" || true

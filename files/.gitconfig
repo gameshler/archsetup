@@ -1,6 +1,6 @@
 [user]
 name = gameshler
 [core]
-editor = neovim
+editor = nvim
 [init]
 defaultBranch = main

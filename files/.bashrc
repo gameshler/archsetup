@@ -151,7 +151,7 @@ extract() {
 }
 
 ftext() {
-    grep -iIHrn --color=always "$1" . | less -r
+    command grep -iIHrn --color=always "$1" . | less -r
 }
 
 cpg() {
