@@ -7,6 +7,15 @@
 
 set -euo pipefail
 
+remove_orphans() {
+    local orphans
+    mapfile -t orphans < <(pacman -Qtdq)
+    [ "${#orphans[@]}" -gt 0 ] || return 0
+
+    sudo "$PACKAGER" -Rns --noconfirm "${orphans[@]}" ||
+        printf "%b\n" "Orphaned packages could not be removed."
+}
+
 cleanup_system() {
 
     printf "%b\n" "Performing system cleanup..."
@@ -14,7 +23,7 @@ cleanup_system() {
     case "$PACKAGER" in
     pacman)
         sudo "$PACKAGER" -Sc --noconfirm
-        sudo "$PACKAGER" -Rns "$(pacman -Qtdq)" --noconfirm >/dev/null || true
+        remove_orphans
         ;;
     *)
         printf "%b\n" "Unsupported package manager: ${PACKAGER}. Skipping."
