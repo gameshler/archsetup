@@ -22,12 +22,18 @@ cleanup_system() {
     esac
 }
 
-common_cleanup() {
-    [ -d /var/tmp ] &&
-        sudo find /var/tmp -type f -atime +5 -delete
+# Even root cannot read some paths, such as the /tmp/.mount_* directory of a
+# running AppImage, and under set -e find's error would end the whole script.
+delete_stale_files() {
+    [ -d "$1" ] || return 0
 
-    [ -d /tmp ] &&
-        sudo find /tmp -type f -atime +5 -delete
+    sudo find "$1" -type f -atime +5 -delete ||
+        printf "%b\n" "Some files in $1 could not be accessed and were skipped."
+}
+
+common_cleanup() {
+    delete_stale_files /var/tmp
+    delete_stale_files /tmp
 
     [ -d /var/log ] &&
         sudo find /var/log -type f -name "*.log" -exec truncate -s 0 {} \;
@@ -44,7 +50,8 @@ clean_data() {
     y | Y)
         printf "%b\n" "Cleaning up old cache files and emptying trash..."
         if [ -d "$HOME/.cache" ]; then
-            find "$HOME/.cache/" -type f -atime +5 -delete
+            find "$HOME/.cache/" -type f -atime +5 -delete ||
+                printf "%b\n" "Some cache files could not be accessed and were skipped."
         fi
         if [ -d "$HOME/.local/share/Trash" ]; then
             find "$HOME/.local/share/Trash" -mindepth 1 -delete
