@@ -26,8 +26,8 @@ load_nvm() {
 
 install_cli_tools() {
     # git and unzip are here for the bun and CodeRabbit installers, which exit
-    # without them.
-    install_packages git unzip python-pipx ripgrep tldr uv
+    # without them. Node's prebuilt binaries will not start without libatomic.
+    install_packages git unzip libatomic python-pipx ripgrep tldr uv
 }
 
 install_pkgs() {
