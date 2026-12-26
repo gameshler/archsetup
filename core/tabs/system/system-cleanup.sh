@@ -45,7 +45,7 @@ common_cleanup() {
     delete_stale_files /tmp
 
     [ -d /var/log ] &&
-        sudo find /var/log -type f -name "*.log" -exec truncate -s 0 {} \;
+        sudo find /var/log -type f -name "*.log" ! -name "archsetup-install*.log" -exec truncate -s 0 {} \;
 
     if [ "$INIT_MANAGER" = "systemctl" ]; then
         sudo journalctl --vacuum-time=3d
