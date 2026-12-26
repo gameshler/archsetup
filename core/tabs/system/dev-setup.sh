@@ -67,6 +67,7 @@ install_claude_code() {
 
     printf "%b\n" "Installing Claude Code..."
     curl -fsSL https://claude.ai/install.sh | bash
+    command_exists claude
 }
 
 install_coderabbit() {
@@ -78,6 +79,7 @@ install_coderabbit() {
     printf "%b\n" "Installing CodeRabbit..."
     # CI=1 skips the sign-in and skills prompts, which would stall this tab.
     curl -fsSL https://cli.coderabbit.ai/install.sh | CI=1 sh
+    command_exists coderabbit
 }
 
 install_node() {
@@ -98,14 +100,15 @@ install_node_packages() {
 }
 
 main() {
+    local failed=()
+
     install_cli_tools || exit 1
     install_pkgs
-    install_claude_code
-    install_coderabbit
-    install_packages --aur postman-bin
-    if install_node; then
-        install_node_packages
-    fi
+    bun_installed || failed+=("Bun")
+    install_claude_code || failed+=("Claude Code")
+    install_coderabbit || failed+=("CodeRabbit")
+    install_packages --aur postman-bin || failed+=("Postman")
+    { install_node && install_node_packages; } || failed+=("Node.js packages")
 
     dotfiles=(.gitignore .gitconfig)
 
@@ -124,6 +127,12 @@ main() {
     printf "%b\n" "Open a new shell (or run 'exec bash') to pick up the new tools."
     printf "%b\n" "They are only on PATH with the .bashrc from the Bash Environment tab."
     printf "%b\n" "Sign in with 'claude' and 'coderabbit auth login'."
+
+    if [ "${#failed[@]}" -gt 0 ]; then
+        printf "%b\n" "These did not install, see the errors above:" >&2
+        printf "  %s\n" "${failed[@]}" >&2
+        exit 1
+    fi
 }
 
 main
