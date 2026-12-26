@@ -904,11 +904,15 @@ There are a few global node modules I use a lot:
 
 > install in your development directory
 
+- lite-server
+  - Development server for single page apps, with live reload
+- http-server
+  - Static file server with no configuration
 - license
   - Auto generate open source license files
 - gitignore
   - Auto generate `.gitignore` files base on the current project type
 
 ```
-pnpm install -g license gitignore
+npm install -g lite-server http-server license gitignore
 ```

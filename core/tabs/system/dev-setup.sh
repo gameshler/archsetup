@@ -88,13 +88,19 @@ install_node() {
     nvm alias default 25
 }
 
+install_node_packages() {
+    npm install -g lite-server http-server license gitignore
+}
+
 main() {
     install_cli_tools
     install_pkgs
     install_claude_code
     install_coderabbit
     install_packages --aur postman-bin
-    install_node || true
+    if install_node; then
+        install_node_packages
+    fi
 
     dotfiles=(.gitignore .gitconfig)
 
