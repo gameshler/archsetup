@@ -14,6 +14,9 @@ PUB="$KEY.pub"
 CONFIG="$SSH_DIR/config"
 BACKUP="$CONFIG.archsetup.bak"
 
+# A plain `gh auth login` does not grant this, and adding a key needs it.
+KEY_SCOPE="admin:public_key"
+
 key_comment() {
     local email
     email="$(git config --get user.email 2>/dev/null)"
@@ -159,6 +162,23 @@ ensure_gh() {
     command_exists gh
 }
 
+has_key_scope() {
+    gh api -i user 2>/dev/null | grep -i '^x-oauth-scopes:' | grep -qF "$KEY_SCOPE"
+}
+
+ensure_gh_access() {
+    if ! gh auth status --active --hostname github.com >/dev/null 2>&1; then
+        printf "%b\n" "Signing in to GitHub. Enter the code shown below in the browser."
+        gh auth login --hostname github.com --git-protocol ssh --skip-ssh-key --web --scopes "$KEY_SCOPE"
+        return
+    fi
+
+    has_key_scope && return 0
+
+    printf "%b\n" "GitHub CLI needs permission to add SSH keys. Enter the code shown below in the browser."
+    gh auth refresh --hostname github.com --scopes "$KEY_SCOPE"
+}
+
 key_already_uploaded() {
     local material
     material="$(awk '{ print $2 }' "$PUB" 2>/dev/null)"
@@ -182,11 +202,11 @@ copy_to_clipboard() {
 }
 
 manual_upload() {
+    printf "%b\n" "Paste this key into https://github.com/settings/ssh/new:"
+    cat "$PUB"
+
     if copy_to_clipboard; then
-        printf "%b\n" "The public key is on the clipboard. Paste it into the page opening now."
-    else
-        printf "%b\n" "Could not reach a clipboard. Copy the key below into https://github.com/settings/ssh/new:"
-        cat "$PUB"
+        printf "%b\n" "It is also on the clipboard."
     fi
 
     if command_exists xdg-open; then
@@ -197,26 +217,11 @@ manual_upload() {
     read -rp "  Press Enter once the key is saved on GitHub " || true
 }
 
-upload_key() {
+upload_with_gh() {
     local title
 
-    [ -f "$PUB" ] || {
-        printf "%b\n" "No public key at $PUB; nothing to upload."
-        return 1
-    }
-
-    if ! ensure_gh; then
-        printf "%b\n" "GitHub CLI is not available, so the key cannot be uploaded here."
-        manual_upload
-        return 1
-    fi
-
-    if ! gh auth status >/dev/null 2>&1; then
-        printf "%b\n" "GitHub CLI is not logged in, so the key cannot be uploaded here."
-        printf "%b\n" "Run \`gh auth login\` to do this automatically next time."
-        manual_upload
-        return 1
-    fi
+    ensure_gh || return 1
+    ensure_gh_access || return 1
 
     if key_already_uploaded; then
         printf "%b\n" "This key is already on the GitHub account; not adding a duplicate."
@@ -225,14 +230,29 @@ upload_key() {
 
     title="$(hostnamectl --static 2>/dev/null || hostname -s) (archsetup)"
     printf "%b\n" "Uploading the public key as \"$title\"..."
+    gh ssh-key add "$PUB" --type authentication --title "$title"
+}
 
-    if gh ssh-key add "$PUB" --type authentication --title "$title"; then
-        return 0
-    fi
+upload_key() {
+    [ -f "$PUB" ] || {
+        printf "%b\n" "No public key at $PUB; nothing to upload."
+        return 1
+    }
 
-    printf "%b\n" "gh ssh-key add failed. It needs the admin:public_key scope:"
-    printf "%b\n" "  gh auth refresh -h github.com -s admin:public_key"
-    return 1
+    upload_with_gh && return 0
+
+    printf "%b\n" "The key could not be uploaded automatically, so add it by hand."
+    manual_upload
+}
+
+# IdentitiesOnly ignores other keys in the agent, such as one whose file is gone.
+greet_github() {
+    ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new \
+        -o IdentitiesOnly=yes -T git@github.com </dev/null 2>&1
+}
+
+github_accepts_key() {
+    [[ "$(greet_github)" == *"successfully authenticated"* ]]
 }
 
 verify_github() {
@@ -240,8 +260,7 @@ verify_github() {
 
     printf "%b\n" "Verifying authentication against GitHub..."
 
-    out="$(ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new \
-        -T git@github.com </dev/null 2>&1)"
+    out="$(greet_github)"
 
     case "$out" in
     *"successfully authenticated"*)
@@ -262,7 +281,7 @@ git_ssh() {
     ensure_key || return 1
     configure_ssh_client
     load_key
-    upload_key
+    github_accepts_key || upload_key
     verify_github
 }
 
