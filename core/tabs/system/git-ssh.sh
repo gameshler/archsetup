@@ -12,6 +12,7 @@ SSH_DIR="$HOME/.ssh"
 KEY="$SSH_DIR/id_ed25519"
 PUB="$KEY.pub"
 CONFIG="$SSH_DIR/config"
+BACKUP="$CONFIG.archsetup.bak"
 
 key_comment() {
     local email
@@ -23,24 +24,6 @@ key_comment() {
     fi
 
     printf '%s@%s' "$(whoami)" "$(hostnamectl --static 2>/dev/null || hostname -s)"
-}
-
-# Some networks block outbound 22. GitHub publishes ssh.github.com:443 for this,
-# so detect it once and write the matching config block rather than leaving the
-# user with a silent timeout.
-port_22_reachable() {
-    local out
-    out="$(ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new \
-        -T git@github.com </dev/null 2>&1)"
-
-    case "$out" in
-    *"port 22: Connection refused"* | *"port 22: Connection timed out"* | \
-        *"port 22: Operation timed out"* | *"port 22: Network is unreachable"*)
-        return 1
-        ;;
-    esac
-
-    return 0
 }
 
 ensure_key() {
@@ -63,37 +46,68 @@ ensure_key() {
     }
 }
 
+# Some networks drop outbound 22, and a laptop moves between networks, so probing
+# once at setup is not enough. GitHub serves SSH on ssh.github.com:443 as well.
+# HostKeyAlias keeps checking the host key already trusted for github.com.
+GITHUB_ROUTE="  Hostname ssh.github.com
+  Port 443
+  HostKeyAlias github.com"
+
+GITHUB_SETTINGS="  User git
+  AddKeysToAgent yes
+  IdentityFile $KEY"
+
+# Earlier versions of this script wrote this block, which connects on port 22.
+PORT_22_BLOCK="Host github.com
+$GITHUB_SETTINGS"
+PORT_443_BLOCK="Host github.com
+$GITHUB_ROUTE
+$GITHUB_SETTINGS"
+
+has_port_22_block() {
+    [[ "$(cat "$CONFIG")" == *"$PORT_22_BLOCK"* ]]
+}
+
+switch_to_port_443() {
+    local content
+    content="$(cat "$CONFIG")"
+
+    cp -p "$CONFIG" "$BACKUP" || {
+        printf "%b\n" "Could not back up $CONFIG; it still uses port 22."
+        return 1
+    }
+
+    printf "%b\n" "Switching the github.com entry in $CONFIG to ssh.github.com:443..."
+    printf '%s\n' "${content/"$PORT_22_BLOCK"/"$PORT_443_BLOCK"}" >"$CONFIG" || {
+        printf "%b\n" "Could not write $CONFIG. The original is saved at $BACKUP."
+        return 1
+    }
+}
+
 configure_ssh_client() {
     if [ -f "$CONFIG" ] && grep -qE '^[[:space:]]*Host[[:space:]]+.*\bgithub\.com\b' "$CONFIG"; then
+        if has_port_22_block; then
+            switch_to_port_443
+            return
+        fi
+
         printf "%b\n" "$CONFIG already has a github.com entry; leaving it untouched."
+        if ! grep -qF "ssh.github.com" "$CONFIG"; then
+            printf "%b\n" "If port 22 is blocked, add these lines to that entry:"
+            printf '%s\n' "$GITHUB_ROUTE"
+        fi
         return 0
     fi
 
     mkdir -p "$SSH_DIR"
     chmod 700 "$SSH_DIR"
 
-    printf "%b\n" "Adding a github.com block to $CONFIG..."
+    printf "%b\n" "Adding a github.com block to $CONFIG, using ssh.github.com:443..."
 
-    printf '\n' >>"$CONFIG"
+    cat >>"$CONFIG" <<EOF
 
-    if port_22_reachable; then
-        cat >>"$CONFIG" <<EOF
-Host github.com
-  User git
-  AddKeysToAgent yes
-  IdentityFile $KEY
+$PORT_443_BLOCK
 EOF
-    else
-        printf "%b\n" "github.com:22 is blocked on this network; routing over ssh.github.com:443."
-        cat >>"$CONFIG" <<EOF
-Host github.com
-  Hostname ssh.github.com
-  Port 443
-  User git
-  AddKeysToAgent yes
-  IdentityFile $KEY
-EOF
-    fi
 
     chmod 600 "$CONFIG"
 }
