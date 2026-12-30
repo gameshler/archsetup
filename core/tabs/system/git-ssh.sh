@@ -275,6 +275,26 @@ verify_github() {
     return 1
 }
 
+# Repositories cloned from an https:// URL ask for a token on push. This is not
+# in ~/.gitconfig because dev-setup.sh skips its own copy when that file exists.
+push_https_clones_over_ssh() {
+    local git_config="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
+    local rule='url.git@github.com:.pushInsteadOf'
+
+    command_exists git || install_packages git || return 1
+
+    if git config --file "$git_config" --get-all "$rule" 2>/dev/null | grep -qxF "https://github.com/"; then
+        return 0
+    fi
+
+    mkdir -p "$(dirname "$git_config")"
+    git config --file "$git_config" --add "$rule" "https://github.com/" || {
+        printf "%b\n" "Could not update $git_config; https:// clones will still ask for a token."
+        return 1
+    }
+    printf "%b\n" "Pushes from https://github.com clones now use SSH too."
+}
+
 git_ssh() {
     printf "%b\n" "Setting up the GitHub SSH key..."
 
@@ -282,7 +302,8 @@ git_ssh() {
     configure_ssh_client
     load_key
     github_accepts_key || upload_key
-    verify_github
+    verify_github || return 1
+    push_https_clones_over_ssh
 }
 
 git_ssh
